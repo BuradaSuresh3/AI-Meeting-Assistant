@@ -1,18 +1,22 @@
-import os
+import shutil
+
 import whisper
 
-os.environ["PATH"] += os.pathsep + r"C:\Users\User\Downloads\ffmpeg-8.1.1-essentials_build\ffmpeg-8.1.1-essentials_build\bin"
 
-print("Loading Whisper model...")
-
-model = whisper.load_model("base")
-
-print("Model loaded successfully!")
-
-def transcribe_audio(file_path):
-    result = model.transcribe(
-        file_path,
-        fp16=False
+if shutil.which("ffmpeg") is None:
+    raise RuntimeError(
+        "FFmpeg was not found. Install FFmpeg and add its bin folder to your system PATH."
     )
 
-    return result["text"]
+_model = None
+
+
+def transcribe_audio(file_path):
+    """Transcribe an audio or video file using the Whisper base model."""
+    global _model
+
+    if _model is None:
+        _model = whisper.load_model("base")
+
+    result = _model.transcribe(file_path, fp16=False)
+    return result.get("text", "").strip()
