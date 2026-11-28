@@ -1,96 +1,96 @@
-import streamlit as st
-import ollama
 import os
-import time
+import tempfile
+
+import ollama
+import streamlit as st
+
 from transcriber import transcribe_audio
+
 
 st.set_page_config(
     page_title="AI Meeting Assistant",
     page_icon="🎙️",
-    layout="wide"
+    layout="wide",
 )
 
 st.title("🎙️ AI Meeting Assistant")
-st.write("Upload a meeting recording and generate an AI-powered summary.")
+st.write("Upload a meeting recording to generate a structured AI summary.")
 
 uploaded_file = st.file_uploader(
-    "Upload Meeting Audio",
-    type=["mp3", "wav", "mp4", "m4a"]
+    "Upload meeting audio",
+    type=["mp3", "wav", "mp4", "m4a"],
 )
 
 if uploaded_file is not None:
+    st.audio(uploaded_file)
 
-    # Create unique filename
-    file_name = f"{int(time.time())}_{uploaded_file.name}"
-    file_path = os.path.abspath(file_name)
-
-    # Save uploaded file
-    with open(file_path, "wb") as f:
-        f.write(uploaded_file.getbuffer())
-
-    st.success("Audio uploaded successfully!")
-
-    if st.button("Generate Summary"):
+    if st.button("Generate summary", type="primary"):
+        suffix = os.path.splitext(uploaded_file.name)[1] or ".wav"
+        temp_path = None
 
         try:
+            with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as temp_file:
+                temp_file.write(uploaded_file.getbuffer())
+                temp_path = temp_file.name
 
-            # Step 1: Transcribe Audio
-            with st.spinner("🎧 Transcribing audio..."):
-                transcript = transcribe_audio(file_path)
+            with st.spinner("Transcribing your recording..."):
+                transcript = transcribe_audio(temp_path)
 
-            st.subheader("📝 Transcript")
+            if not transcript:
+                st.warning("No speech was detected in this recording.")
+                st.stop()
 
-            st.text_area(
-                "Transcript",
-                transcript,
-                height=300
-            )
+            st.subheader("Transcript")
+            st.text_area("Transcribed text", transcript, height=250)
 
-            # Limit transcript size for faster local LLM processing
-            short_transcript = transcript[:1500]
+            # Keep the prompt within a manageable size for a local Llama model.
+            prompt_transcript = transcript[:12000]
 
-            # Step 2: Generate Summary
-            with st.spinner("🤖 Generating summary..."):
-
+            with st.spinner("Generating meeting summary with Llama 3..."):
                 response = ollama.chat(
                     model="llama3",
                     messages=[
                         {
+                            "role": "system",
+                            "content": (
+                                "You are a careful meeting assistant. Do not invent "
+                                "decisions, owners, dates, or action items that are not "
+                                "supported by the transcript. Mark missing details as "
+                                "Not specified."
+                            ),
+                        },
+                        {
                             "role": "user",
-                            "content": f"""
-You are an AI Meeting Assistant.
-
-Read the meeting transcript and provide:
-
-1. Executive Summary
-2. Key Decisions
-3. Action Items (with owner names)
-4. Challenges Discussed
-5. Next Steps
-
-Transcript:
-{short_transcript}
-"""
-                        }
-                    ]
+                            "content": (
+                                "Summarize this meeting using these sections: "
+                                "Executive Summary, Key Decisions, Action Items "
+                                "(include owners only when stated), Challenges Discussed, "
+                                "and Next Steps.\n\nTranscript:\n"
+                                f"{prompt_transcript}"
+                            ),
+                        },
+                    ],
                 )
 
-            summary = response["message"]["content"]
+            summary = response["message"]["content"].strip()
+            st.subheader("Meeting Summary")
+            st.markdown(summary)
 
-            st.subheader("📋 Meeting Summary")
-            st.write(summary)
-
-            # Download Button
             st.download_button(
-                label="📥 Download Summary",
+                "Download summary",
                 data=summary,
                 file_name="meeting_summary.txt",
-                mime="text/plain"
+                mime="text/plain",
             )
 
-            # Delete temporary audio file
-            if os.path.exists(file_path):
-                os.remove(file_path)
+            if len(transcript) > len(prompt_transcript):
+                st.info(
+                    "The transcript is displayed in full, but only its first "
+                    "12,000 characters were sent to the local language model."
+                )
 
-        except Exception as e:
-            st.error(f"Error: {str(e)}")
+        except Exception as exc:
+            st.error(f"Could not process this recording: {exc}")
+        finally:
+            if temp_path and os.path.exists(temp_path):
+                os.remove(temp_path)
