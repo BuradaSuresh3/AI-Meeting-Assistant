@@ -1,78 +1,87 @@
 # AI Meeting Assistant
 
-## Overview
-
-AI Meeting Assistant is an AI-powered application that converts meeting recordings into structured meeting summaries.
-
-The application uses Whisper for speech-to-text transcription and Llama3 (via Ollama) for intelligent meeting analysis.
+A Streamlit application that turns meeting recordings into transcripts and structured summaries using OpenAI Whisper and Llama 3 through Ollama.
 
 ## Features
 
-* Upload audio recordings
-* Automatic speech-to-text transcription
-* AI-generated meeting summaries
-* Key decisions extraction
-* Action items generation
-* Challenges identification
-* Next steps generation
-* Download summary as text file
+- Upload MP3, WAV, MP4, or M4A meeting recordings.
+- Transcribe speech locally with Whisper.
+- Generate an executive summary, key decisions, action items, challenges, and next steps with Llama 3.
+- Display the transcript and download the summary as a text file.
+- Remove the temporary uploaded recording after processing.
 
-## Tech Stack
+## Technology Stack
 
-* Python
-* Streamlit
-* OpenAI Whisper
-* Ollama
-* Llama3
-* FFmpeg
+Python, Streamlit, OpenAI Whisper, Ollama, Llama 3, FFmpeg.
 
-## Workflow
+## Requirements
 
-Audio File → Whisper → Transcript → Llama3 → Meeting Summary
+- Python 3.10 or newer.
+- FFmpeg installed and available on your system PATH.
+- Ollama installed and running locally.
+- The Llama 3 model downloaded in Ollama.
 
-## Installation
+## Setup
 
-### 1. Install dependencies
+Clone the repository and open its folder:
+
+```bash
+git clone https://github.com/BuradaSuresh3/AI-Meeting-Assistant.git
+cd AI-Meeting-Assistant
+```
+
+Create and activate a virtual environment (recommended), then install dependencies:
+
+```bash
+python -m venv .venv
+```
+
+Windows:
+
+```bash
+.venv\Scripts\activate
+```
+
+macOS / Linux:
+
+```bash
+source .venv/bin/activate
+```
+
+Install Python packages:
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 2. Install Ollama
+Install FFmpeg and make sure the `ffmpeg` command works in a new terminal:
 
-Download and install Ollama.
+```bash
+ffmpeg -version
+```
 
-### 3. Pull Llama3 model
+Pull the language model and start Ollama:
 
 ```bash
 ollama pull llama3
 ```
 
-### 4. Run the application
+Run the application from the repository root:
 
 ```bash
 streamlit run frontend/app.py
 ```
 
-## Project Structure
+## Workflow
 
-```text
-AI-Meeting-Assistant/
-│
-├── backend/
-├── frontend/
-├── README.md
-├── requirements.txt
-└── .gitignore
-```
+Meeting recording → Whisper transcription → Llama 3 analysis → structured summary.
 
-## Future Improvements
+## Notes
 
-* PDF export
-* Speaker identification
-* Telugu to English translation
-* Meeting history
-* Cloud deployment
+- The first Whisper run downloads the selected model and may take time.
+- Audio transcription and Llama 3 summarization run locally and can require significant memory and processing time.
+- For predictable local summaries, the app currently sends at most the first 12,000 transcript characters to Llama 3.
+- The app does not currently provide speaker diarization, meeting history, PDF export, or RAG chat.
 
 ## Author
 
